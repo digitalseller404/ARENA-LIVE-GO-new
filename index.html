@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ARENA LIVE - Real-Time Voice, 1v1 Battles & Coin Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+  <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.20.2.js"></script>
+  <style>
+    :root {
+      --bg-primary: #0a0a0c;
+      --bg-secondary: #141418;
+      --bg-card: #19191f;
+      --bg-elevated: #22222a;
+      --accent-red: #f41c3c;
+      --accent-red-glow: rgba(244, 28, 60, 0.38);
+      --accent-gold: #f5b942;
+      --accent-green: #10b981;
+      --accent-blue: #3b82f6;
+      --text-primary: #ffffff;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #050507;
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background-color: var(--bg-primary);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      overflow-x: hidden;
+    }
+
+    #authScreen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 24px 20px;
+      background: radial-gradient(circle at top, rgba(244, 28, 60, 0.2), transparent 55%), var(--bg-primary);
+    }
+
+    .auth-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 26px;
+      padding: 26px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .brand-logo {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .brand-logo h1 {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .brand-logo h1 span {
+      color: var(--accent-red);
+    }
+
+    .brand-logo p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-primary);
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .auth-tab {
+      padding: 10px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: var(--accent-red);
+      color: #fff;
+    }
+
+    .form-group {
+      margin-bottom: 13px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .form-input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 13px;
+      padding: 12px 14px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent-red);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #f41c3c, #c8102e);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 20px var(--accent-red-glow);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(10, 10, 12, 0.94);
+      backdrop-filter: blur(12px);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .menu-btn span {
+      width: 18px;
+      height: 2px;
+      background: #fff;
+      border-radius: 2px;
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+    }
+
+    .header-title span {
+      color: var(--accent-red);
+    }
+
+    .coin-pill {
+      background: linear-gradient(135deg, rgba(245, 185, 66, 0.18), rgba(245, 185, 66, 0.06));
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      color: var(--accent-gold);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 90;
+      display: none;
+    }
+
+    .drawer-backdrop.open {
+      display: block;
+    }
+
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 285px;
+      max-width: 82vw;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border-subtle);
+      z-index: 95;
+      transform: translateX(-105%);
+      transition: transform 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      padding: 22px 16px;
+    }
+
+    .side-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 16px;
+    }
+
+    .drawer-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid var(--accent-red);
+      object-fit: cover;
+    }
+
+    .drawer-nav-item {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 13px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      margin-bottom: 8px;
+      text-align: left;
+    }
+
+    .drawer-nav-item:hover,
+    .drawer-nav-item.highlight {
+      background: var(--bg-card);
+      border-color: rgba(245, 185, 66, 0.3);
+    }
+
+    .content-area {
+      flex: 1;
+      padding: 16px 16px 96px;
+    }
+
+    .hero-banner {
+      background: linear-gradient(135deg, #1b1721 0%, #131318 65%, #241118 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .hero-banner h2 {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 6px;
+    }
+
+    .hero-banner p {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .rooms-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .room-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 11px;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .room-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(244, 28, 60, 0.45);
+    }
+
+    .room-cover {
+      position: relative;
+      height: 115px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      overflow: hidden;
+      background: linear-gradient(145deg, #3c1724, #1c1218);
+    }
+
+    .room-cover img {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      object-fit: cover;
+    }
+
+    .live-pill {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: var(--accent-red);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .live-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #fff;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .room-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .room-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .package-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .pkg-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pkg-card.active {
+      border-color: var(--accent-gold);
+      background: rgba(245, 185, 66, 0.1);
+    }
+
+    .pkg-coins {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--accent-gold);
+      margin-bottom: 4px;
+    }
+
+    .pkg-pkr {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .pkg-usd {
+      font-size: 11px;
+      color: var(--accent-green);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .easypaisa-box {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(16, 185, 129, 0.04));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 18px;
+      padding: 15px;
+      margin-bottom: 16px;
+    }
+
+    .copy-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+
+    .stage-card {
+      background: radial-gradient(circle at top, rgba(244, 28, 60, 0.2), var(--bg-card) 70%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 18px 14px;
+      text-align: center;
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .host-avatar-lg {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 3px solid #8b5cf6;
+      object-fit: cover;
+      margin-bottom: 8px;
+    }
+
+    .battle-arena {
+      background: linear-gradient(135deg, rgba(244, 28, 60, 0.16), rgba(59, 130, 246, 0.16));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .pk-bar {
+      height: 18px;
+      background: var(--accent-blue);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      margin: 10px 0;
+    }
+
+    .pk-bar-red {
+      background: var(--accent-red);
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .pk-players {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .pk-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .like-btn {
+      padding: 10px;
+      border-radius: 12px;
+      border: none;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 14px 10px;
+      margin-bottom: 14px;
+    }
+
+    .seat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .seat-circle {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      border: 1.5px dashed rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+      overflow: hidden;
+    }
+
+    .seat-circle.occupied {
+      border: 2px solid var(--accent-red);
+    }
+
+    .seat-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .viewer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .dp-upload-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-elevated);
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      border-radius: 15px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .dp-preview-img {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--accent-gold);
+      flex-shrink: 0;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 480px;
+      background: rgba(14, 14, 18, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 8px 6px 12px;
+      z-index: 45;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--accent-red);
+    }
+
+    .nav-btn.live-active {
+      color: var(--accent-green);
+    }
+
+    .go-live-fab {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f41c3c, #c8102e);
+      border: none;
+      color: #fff;
+      font-size: 24px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px var(--accent-red-glow);
+      cursor: pointer;
+      margin-top: -16px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border-subtle);
+      border-radius: 24px 24px 0 0;
+      padding: 20px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .gift-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .gift-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 4px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .gift-item:hover {
+      border-color: var(--accent-gold);
+    }
+
+    .gift-stage-overlay {
+      position: fixed;
+      top: 32%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: rgba(15, 15, 22, 0.92);
+      border: 2px solid var(--accent-gold);
+      border-radius: 24px;
+      padding: 18px 26px;
+      text-align: center;
+      z-index: 120;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.3s ease;
+    }
+
+    .gift-stage-overlay.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 200;
+      display: none;
+      max-width: 90%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="toast" class="toast"></div>
+
+    <div id="giftStageOverlay" class="gift-stage-overlay">
+      <div id="giftStageEmoji" style="font-size: 56px;">👑</div>
+      <div id="giftStageTitle" style="font-size: 16px; font-weight: 900; color: var(--accent-gold); margin-top: 4px;">Crown Sent!</div>
+      <div id="giftStageSender" style="font-size: 12px; color: #fff; margin-top: 2px;">From User</div>
+    </div>
+
+    <!-- 1. EMAIL & PASSWORD LOGIN / SIGNUP SCREEN -->
+    <section id="authScreen">
+      <div class="auth-card">
+        <div class="brand-logo">
+          <h1>ARENA <span>LIVE</span></h1>
+          <p>Real-Time Voice Rooms, 1v1 Battles & Live Gifting</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button id="tabLogin" class="auth-tab active" onclick="switchAuthMode('login')">Login</button>
+          <button id="tabSignup" class="auth-tab" onclick="switchAuthMode('signup')">Sign Up</button>
+        </div>
+
+        <form id="authForm" onsubmit="handleEmailAuth(event)">
+          <div id="nameGroup" class="form-group hidden">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="authName" class="form-input" placeholder="Enter your name" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" id="authEmail" class="form-input" placeholder="you@example.com" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" id="authPassword" class="form-input" placeholder="Minimum 6 characters" required minlength="6" />
+          </div>
+
+          <button type="submit" id="authSubmitBtn" class="btn-primary">Login to Arena Live</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 2. MAIN APP CONTAINER -->
+    <div id="mainApp" class="hidden" style="display:flex; flex-direction:column; min-height:100vh;">
+      <header class="top-header">
+        <div class="header-left">
+          <button class="menu-btn" onclick="toggleDrawer(true)" aria-label="Open Menu">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        <div class="header-title">Ali <span>Ali</span></div><a>
+        </div>
+
+        <div class="coin-pill" onclick="switchView('purchase')">
+          <span>🪙</span>
+          <span id="headerCoinBalance">0</span>
+          <span style="background:var(--accent-gold); color:#000; border-radius:50%; width:16px; height:16px; display:inline-flex; align-items:center; justify-content:center; font-size:12px;">+</span>
+        </div>
+      </header>
+
+      <!-- 3-LINE SIDEBAR DRAWER -->
+      <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+      <aside id="sideDrawer" class="side-drawer">
+        <div class="drawer-profile">
+          <img id="drawerAvatar" class="drawer-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Arena" alt="Avatar" />
+          <div style="overflow:hidden;">
+            <div id="drawerName" style="font-size:15px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">User</div>
+            <div id="drawerEmail" style="font-size:11px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">user@email.com</div>
+            <div style="font-size:12px; color:var(--accent-gold); font-weight:800; margin-top:3px;">Balance: <span id="drawerCoinBalance">0</span> Coins</div>
+          </div>
+        </div>
+
+       <a herf="https://digitalseller404.github.io/ARENA-LIVE-GO/">   <button class="drawer-nav-item" onclick="switchView('home'); toggleDrawer(false);">
+          <span>🏠 Home Live Rooms</span>
+          <span>›</span>
+        </button><a>
+
+        <button class="drawer-nav-item highlight" onclick="switchView('purchase'); toggleDrawer(false);">
+          <span style="color:var(--accent-gold);">🪙 Purchase Coins (EasyPaisa)</span>
+          <span style="background:var(--accent-gold); color:#000; font-size:10px; padding:2px 7px; border-radius:999px;">TOP UP</span>
+        </button>
+
+        <button class="drawer-nav-item" onclick="toggleStartLive(); toggleDrawer(false);">
+          <span id="drawerLiveLabel" style="color:#ff6b81;">🔴 Start Live</span>
+          <span>›</span>
+        </button>
+
+        <a herf="https://digitalseller404.github.io/ARENA-LIVE-GO/">  <button class="drawer-nav-item" onclick="switchView('profile'); toggleDrawer(false);">
+          <span>👤 Edit DP, Profile & Wallet</span>
+          <span>›</span>
+        </button> <a>
+
+        <div style="margin-top:auto;">
+          <button class="drawer-nav-item" style="color:#f87171; border-color:rgba(248,113,113,0.25);" onclick="handleLogout()">
+            <span>🚪 Logout</span>
+            <span>→</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- HOME VIEW -->
+      <main id="viewHome" class="content-area">
+        <div class="hero-banner">
+          <div>
+            <h2>Welcome to<br />Arena Live</h2>
+            <p>Talk • 1v1 PK Battles • Live Gifts</p>
+          </div>
+          <button id="heroLiveBtn" onclick="toggleStartLive()" style="background:var(--accent-red); border:none; color:#fff; padding:10px 14px; border-radius:14px; font-size:12px; font-weight:900; cursor:pointer; box-shadow:0 6px 18px var(--accent-red-glow);">
+            🔴 Start Live
+          </button>
+        </div>
+
+        <div class="section-header">
+          <h3 class="section-title">Live Rooms (<span id="liveRoomCount">0</span>)</h3>
+          <button id="sectionLiveBtn" onclick="toggleStartLive()" style="background:var(--accent-red); border:none; color:#fff; padding:6px 12px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer;">🔴 Start Live</button>
+        </div>
+
+        <div id="roomsGrid" class="rooms-grid"></div>
+        <div id="emptyRoomsState" style="text-align:center; padding:42px 16px; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:20px;">
+          <div style="font-size:38px; margin-bottom:8px;">🎙️</div>
+          <div style="font-size:15px; font-weight:800; margin-bottom:4px;">No Live Rooms Active Right Now</div>
+          <div style="font-size:12px; color:var(--text-secondary); margin-bottom:14px;">Tap "Start Live" to go live on Home & Stage!</div>
+          <button class="btn-primary" style="max-width:190px;" onclick="toggleStartLive()">🔴 Start Live Now</button>
+        </div>
+      </main>
+
+      <!-- PURCHASE COINS VIEW -->
+      <main id="viewPurchase" class="content-area hidden">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+          <h2 style="font-size:19px; font-weight:900;">🪙 Purchase Coins</h2>
+          <button onclick="switchView('home')" style="background:var(--bg-card); border:1px solid var(--border-subtle); color:#fff; padding:6px 12px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer;">← Back</button>
+        </div>
+
+        <div style="background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:16px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:11px; color:var(--text-secondary);">Base Rate (10,000 Coins = 12,000 PKR)</div>
+            <div style="font-size:13px; font-weight:800; color:var(--accent-gold);">10,000 Coins = 12,000 PKR ($<span id="baseUsdRate">43.17</span> USD)</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10px; color:var(--text-secondary);">Your Balance</div>
+            <div style="font-size:15px; font-weight:900; color:var(--accent-gold);" id="purchaseBalanceText">0 Coins</div>
+          </div>
+        </div>
+
+        <div class="form-label">1. Select Coin Package (Or Enter Custom Coins Below)</div>
+        <div id="coinPackagesGrid" class="package-grid"></div>
+
+        <div class="form-group">
+          <label class="form-label">Custom Coins Amount (Auto Calculates PKR & USD)</label>
+          <input type="number" id="customCoinsInput" class="form-input" value="10000" min="100" oninput="recalculateCoinPrice(this.value)" />
+          <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:12px; font-weight:800;">
+            <span style="color:#fff;">Payable PKR: <span id="calcPkrDisplay" style="color:var(--accent-gold);">12,000</span> PKR</span>
+            <span style="color:var(--accent-green);">Approx USD: $<span id="calcUsdDisplay">43.17</span></span>
+          </div>
+        </div>
+
+        <div class="easypaisa-box">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <span style="font-size:13px; font-weight:900; color:var(--accent-green);">💚 Payment Method: EasyPaisa</span>
+            <span style="font-size:11px; background:rgba(16,185,129,0.2); color:var(--accent-green); padding:2px 8px; border-radius:999px; font-weight:700;">Official Account</span>
+          </div>
+          <div style="font-size:12px; color:var(--text-secondary); margin-top:6px;">
+            Account Title: <strong style="color:#fff;" id="epAccountName">Ali Akbar</strong>
+          </div>
+          <div class="copy-row">
+            <div>
+              <div style="font-size:10px; color:var(--text-secondary);">EasyPaisa Account Number</div>
+              <div style="font-size:16px; font-weight:900; letter-spacing:0.6px; color:#fff;" id="epAccountNumber">03292231778</div>
+            </div>
+            <button type="button" onclick="copyEasyPaisa()" style="background:var(--accent-green); color:#000; border:none; padding:7px 12px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer;">Copy</button>
+          </div>
+        </div>
+
+        <form id="coinOrderForm" onsubmit="submitCoinPurchase(event)">
+          <div class="form-group">
+            <label class="form-label">Amount Paid (PKR)</label>
+            <input type="number" id="orderPaidAmount" class="form-input" value="12000" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">EasyPaisa Transaction ID (TID)</label>
+            <input type="text" id="orderTrxId" class="form-input" placeholder="e.g. 29481048291" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Payment Screenshot (Upload Image OR Paste Image Link)</label>
+            <input type="file" id="orderScreenshotFile" accept="image/*" class="form-input" style="padding:9px; margin-bottom:8px;" />
+            <input type="url" id="orderScreenshotUrl" class="form-input" placeholder="Or paste screenshot link (https://...)" />
+          </div>
+
+          <button type="submit" id="submitOrderBtn" class="btn-primary">Submit Payment Proof to Admin</button>
+        </form>
+
+        <div style="margin-top:20px;">
+          <h3 class="section-title" style="margin-bottom:10px;">My Coin Requests</h3>
+          <div id="myOrdersList"></div>
+        </div>
+      </main>
+
+      <!-- LIVE STAGE VIEW -->
+      <main id="viewRoom" class="content-area hidden">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+          <button onclick="leaveCurrentRoom()" style="background:var(--bg-card); border:1px solid var(--border-subtle); color:#fff; padding:7px 12px; border-radius:12px; font-size:12px; font-weight:800; cursor:pointer;">← Leave</button>
+          <div style="text-align:center;">
+            <div id="activeRoomTitle" style="font-size:15px; font-weight:900;">LIVE STAGE</div>
+            <div id="activeRoomHost" style="font-size:11px; color:var(--text-secondary);">Host</div>
+          </div>
+          <button id="deleteRoomBtn" class="hidden" onclick="endLiveRoom()" style="background:rgba(244,28,60,0.2); border:1px solid var(--accent-red); color:#ff6b81; padding:7px 10px; border-radius:12px; font-size:11px; font-weight:800; cursor:pointer;">End Live</button>
+        </div>
+
+        <div class="stage-card">
+          <img id="stageHostAvatar" class="host-avatar-lg" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Host" alt="Host" />
+          <div id="stageHostName" style="font-size:16px; font-weight:900;">Host Name</div>
+          <div style="margin-top:6px;">
+            <span id="stageLiveBadge" style="background:rgba(16,185,129,0.2); border:1px solid rgba(16,185,129,0.45); color:#34d399; font-size:11px; font-weight:800; padding:4px 12px; border-radius:999px;">🟢 LIVE ON HOME & STAGE</span>
+          </div>
+          <div id="voiceStatusText" style="font-size:11px; color:var(--accent-green); margin-top:8px; font-weight:700;">🎙️ LiveKit Mic Connecting...</div>
+        </div>
+
+        <div id="battleSection" class="battle-arena hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:12px; font-weight:900; color:var(--accent-gold);">⚔️ 1v1 LIVE LIKE BATTLE</span>
+            <span id="battleTimerText" style="font-size:12px; font-weight:900; background:rgba(0,0,0,0.45); padding:3px 10px; border-radius:999px;">01:00</span>
+          </div>
+
+          <div class="pk-bar">
+            <div id="pkBarRed" class="pk-bar-red" style="width:50%;"></div>
+          </div>
+
+          <div class="pk-players">
+            <div>
+              <div id="pkHostName" style="font-size:12px; font-weight:800;">Host</div>
+              <div id="pkHostLikes" style="font-size:18px; font-weight:900; color:var(--accent-red);">0 ❤️</div>
+            </div>
+            <div style="font-size:14px; font-weight:900; color:var(--accent-gold);">VS</div>
+            <div>
+              <div id="pkChallengerName" style="font-size:12px; font-weight:800;">Challenger</div>
+              <div id="pkChallengerLikes" style="font-size:18px; font-weight:900; color:var(--accent-blue);">0 💙</div>
+            </div>
+          </div>
+
+          <div class="pk-btn-row">
+            <button class="like-btn" style="background:var(--accent-red);" onclick="sendBattleLike('host')">❤️ Like Host</button>
+            <button class="like-btn" style="background:var(--accent-blue);" onclick="sendBattleLike('challenger')">💙 Like Opponent</button>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h4 class="section-title" style="font-size:14px;">🎤 Mic Seats (Tap Empty Seat to Join)</h4>
+          <button id="toggleMicBtn" onclick="toggleMicMute()" style="background:var(--accent-green); color:#000; border:none; padding:5px 11px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer;">Mic ON</button>
+        </div>
+        <div id="micSeatsGrid" class="seats-grid"></div>
+
+        <div class="section-header">
+          <h4 class="section-title" style="font-size:14px;">👀 Live Viewers (<span id="roomViewerCount">0</span>)</h4>
+          <button id="request1v1Btn" onclick="request1v1Battle()" style="background:linear-gradient(135deg, #f59e0b, #d97706); color:#000; border:none; padding:5px 11px; border-radius:999px; font-size:11px; font-weight:900; cursor:pointer;">⚔️ Request 1v1 Battle</button>
+        </div>
+        <div id="viewersList" style="margin-bottom:14px;"></div>
+
+        <div style="background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:18px; padding:12px;">
+          <div style="font-size:11px; font-weight:800; color:var(--text-secondary); margin-bottom:8px;">LIVE ROOM CHAT</div>
+          <div id="roomChatBox" style="max-height:130px; overflow-y:auto; font-size:12px; display:flex; flex-direction:column; gap:6px; margin-bottom:10px;"></div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="chatInput" class="form-input" placeholder="Say something..." style="padding:9px 12px; font-size:13px;" onkeypress="if(event.key==='Enter') sendRoomChat()" />
+            <button onclick="sendRoomChat()" style="background:var(--accent-red); border:none; color:#fff; padding:0 14px; border-radius:12px; font-weight:800; cursor:pointer;">Send</button>
+            <button onclick="openGiftModal()" style="background:var(--accent-gold); border:none; color:#000; padding:0 14px; border-radius:12px; font-size:16px; font-weight:900; cursor:pointer;">🎁</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- PROFILE VIEW (EDIT DP, NAME, BIO & PASSWORD) -->
+      <main id="viewProfile" class="content-area hidden">
+        <div style="background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:22px; padding:20px; text-align:center; margin-bottom:14px;">
+          <img id="profileAvatar" style="width:84px; height:84px; border-radius:50%; border:3px solid var(--accent-red); object-fit:cover; margin-bottom:10px;" src="" alt="Profile DP" />
+          <h2 id="profileName" style="font-size:19px; font-weight:900;">User Name</h2>
+          <p id="profileBioDisplay" style="font-size:12px; color:var(--text-secondary); margin-top:4px; line-height:1.4;">No bio added yet.</p>
+          <p id="profileEmail" style="font-size:11px; color:var(--text-muted); margin-top:4px;">email@example.com</p>
+
+          <div style="margin-top:14px; background:var(--bg-primary); border:1px solid rgba(245,185,66,0.35); border-radius:16px; padding:12px;">
+            <div style="font-size:10px; color:var(--text-secondary);">AVAILABLE COIN BALANCE</div>
+            <div id="profileCoins" style="font-size:24px; font-weight:900; color:var(--accent-gold); margin-top:2px;">0 Coins</div>
+            <button class="btn-primary" style="margin-top:10px;" onclick="switchView('purchase')">+ Buy Coins via EasyPaisa</button>
+          </div>
+        </div>
+
+        <form style="background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:20px; padding:16px; margin-bottom:14px;" onsubmit="saveProfileDetails(event)">
+          <h3 style="font-size:15px; font-weight:900; margin-bottom:12px;">🖼️ Edit DP, Name & Bio</h3>
+
+          <div class="dp-upload-box">
+            <img id="dpEditPreview" class="dp-preview-img" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Arena" alt="DP Preview" />
+            <div style="flex:1;">
+              <label class="form-label" style="margin-bottom:4px;">Choose Profile DP Photo</label>
+              <input type="file" id="dpFileInput" accept="image/*" class="form-input" style="padding:7px; font-size:12px;" onchange="previewSelectedDp(event)" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Or Paste DP Image URL</label>
+            <input type="url" id="dpUrlInput" class="form-input" placeholder="https://example.com/my-dp.jpg" oninput="previewDpUrl(this.value)" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Your Name</label>
+            <input type="text" id="editNameInput" class="form-input" placeholder="Enter your display name" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bio</label>
+            <textarea id="editBioInput" class="form-input" rows="3" placeholder="Write something about yourself..." style="resize:vertical;"></textarea>
+          </div>
+          <button type="submit" id="saveProfileBtn" class="btn-primary">Save DP, Name & Bio</button>
+        </form>
+
+        <form style="background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:20px; padding:16px;" onsubmit="updateUserPassword(event)">
+          <h3 style="font-size:15px; font-weight:900; margin-bottom:12px;">🔒 Change Password</h3>
+          <div class="form-group">
+            <label class="form-label">New Password (Min 6 Characters)</label>
+            <input type="password" id="newPasswordInput" class="form-input" placeholder="Enter new password" minlength="6" required />
+          </div>
+          <button type="submit" class="btn-secondary">Update Password</button>
+        </form>
+      </main>
+
+      <!-- BOTTOM NAVIGATION -->
+      <nav class="bottom-nav">
+        <button id="navHome" class="nav-btn active" onclick="switchView('home')">
+          <span style="font-size:18px;">🏠</span>
+          <span>Home</span>
+        </button>
+        <button id="navPurchase" class="nav-btn" onclick="switchView('purchase')">
+          <span style="font-size:18px;">🪙</span>
+          <span>Buy Coins</span>
+        </button>
+        <button id="centerLiveBtn" class="go-live-fab" onclick="toggleStartLive()" title="Start Live">🔴</button>
+        <button id="navRoom" class="nav-btn" onclick="openStageView()">
+          <span style="font-size:18px;">🎙️</span>
+          <span id="navStageLabel">Stage</span>
+        </button>
+        <button id="navProfile" class="nav-btn" onclick="switchView('profile')">
+          <span style="font-size:18px;">👤</span>
+          <span>Profile</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- GIFT BOX MODAL -->
+    <div id="giftModal" class="modal-backdrop" onclick="if(event.target===this) closeGiftModal()">
+      <div class="modal-sheet">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="font-size:16px; font-weight:900;">🎁 Send Live Gift</h3>
+          <span style="font-size:12px; color:var(--accent-gold); font-weight:800;">Balance: <span id="giftModalBalance">0</span> Coins</span>
+        </div>
+        <div id="giftGrid" class="gift-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      updateProfile,
+      updatePassword,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      get,
+      push,
+      update,
+      remove,
+      onValue,
+      runTransaction
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const FIREBASE_API_KEY = "AIzaSyC7W3cRqMQj5v6ZP-9ourOJrIBAk3OdJuk";
+    const LIVEKIT_URL = "wss://arena-live-or67tv5n.livekit.cloud";
+    const LIVEKIT_API_KEY = "APIVxgaLBuV3kfX";
+    const LIVEKIT_TOKEN_ENDPOINT = ""; // Optional: set your backend token URL returning { "token": "..." }
+    const AGORA_FALLBACK_APP_ID = "d9bc9006d9fd450eaecd1037c9c65cfd";
+
+    const firebaseConfig = {
+      apiKey: FIREBASE_API_KEY,
+      authDomain: "arena-live-pk.firebaseapp.com",
+      databaseURL: "https://arena-live-pk-default-rtdb.firebaseio.com",
+      projectId: "arena-live-pk",
+      storageBucket: "arena-live-pk.appspot.com",
+      appId: "1:987654321000:web:arenaliveapp01"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    let authMode = "login";
+    let currentUser = null;
+    let userProfileData = {};
+    let pendingDpDataUrl = null;
+    let userCoins = 0;
+    let activeRoomId = null;
+    let myHostedRoomId = null;
+    let activeRoomData = null;
+    let roomListenerUnsub = null;
+    let isMicMuted = false;
+    let livekitRoom = null;
+    let agoraClient = null;
+    let localAudioTrack = null;
+    let lastShownGiftId = null;
+
+    let systemSettings = {
+      coinsPerUnit: 10000,
+      pkrPerUnit: 12000,
+      usdRate: 278,
+      easypaisaNumber: "03292231778",
+      easypaisaName: "Ali Akbar"
+    };
+
+    const GIFTS = [
+      { id: "rose", name: "Rose", emoji: "🌹", cost: 100 },
+      { id: "heart", name: "Heart", emoji: "💖", cost: 500 },
+      { id: "diamond", name: "Diamond", emoji: "💎", cost: 1000 },
+      { id: "crown", name: "Crown", emoji: "👑", cost: 2500 },
+      { id: "cake", name: "Cake", emoji: "🎂", cost: 3000 },
+      { id: "car", name: "Sports Car", emoji: "🏎️", cost: 5000 },
+      { id: "rocket", name: "Rocket", emoji: "🚀", cost: 8000 },
+      { id: "castle", name: "Royal Palace", emoji: "🏰", cost: 10000 }
+    ];
+
+    window.showToast = function (msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.style.display = "none";
+      }, 3600);
+    };
+
+    window.switchAuthMode = function (mode) {
+      authMode = mode;
+      document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+      document.getElementById("tabSignup").classList.toggle("active", mode === "signup");
+      document.getElementById("nameGroup").classList.toggle("hidden", mode === "login");
+      document.getElementById("authSubmitBtn").textContent =
+        mode === "login" ? "Login to Arena Live" : "Create Account (0 Coins Start)";
+    };
+
+    window.handleEmailAuth = async function (e) {
+      e.preventDefault();
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const nameInput = document.getElementById("authName").value.trim();
+
+      try {
+        if (authMode === "signup") {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          const displayName = nameInput || email.split("@")[0];
+          const defaultAvatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`;
+          await updateProfile(cred.user, { displayName, photoURL: defaultAvatar });
+          await syncUserRecord(cred.user, "Email Signup", true);
+          showToast("Account created! Starting balance: 0 Coins.");
+        } else {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          await syncUserRecord(cred.user, "Email Login", false);
+          showToast("Welcome back!");
+        }
+      } catch (err) {
+        showToast("Auth Error: " + err.message);
+      }
+    };
+
+    async function syncUserRecord(user, method, isNewSignup) {
+      const userRef = ref(db, `users/${user.uid}`);
+      const snap = await get(userRef);
+      const now = new Date().toISOString();
+      const displayName = user.displayName || user.email.split("@")[0];
+      const avatar =
+        user.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`;
+
+      if (!snap.exists()) {
+        await set(userRef, {
+          uid: user.uid,
+          name: displayName,
+          bio: "",
+          email: user.email,
+          avatar,
+          coins: 0,
+          authMethod: method,
+          status: "active",
+          createdAt: now,
+          lastLoginAt: now
+        });
+      } else {
+        const existing = snap.val();
+        await update(userRef, {
+          name: existing.name || displayName,
+          email: user.email,
+          avatar: existing.avatar || avatar,
+          authMethod: method,
+          lastLoginAt: now
+        });
+      }
+
+      await push(ref(db, "admin_logs"), {
+        type: isNewSignup || !snap.exists() ? "REGISTER" : "LOGIN",
+        uid: user.uid,
+        name: displayName,
+        email: user.email,
+        method,
+        timestamp: now
+      });
+    }
+
+    window.handleLogout = async function () {
+      if (myHostedRoomId) {
+        await remove(ref(db, `live_rooms/${myHostedRoomId}`));
+        myHostedRoomId = null;
+      }
+      if (activeRoomId) await leaveCurrentRoom();
+      await signOut(auth);
+      toggleDrawer(false);
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById("authScreen").classList.add("hidden");
+        document.getElementById("mainApp").classList.remove("hidden");
+
+        listenToUserWalletAndNotifications(user.uid);
+        listenToSystemSettings();
+        listenToLiveRooms();
+        listenToMyCoinOrders(user.uid);
+        renderCoinPackages();
+        renderGiftGrid();
+      } else {
+        currentUser = null;
+        document.getElementById("authScreen").classList.remove("hidden");
+        document.getElementById("mainApp").classList.add("hidden");
+      }
+    });
+
+    function listenToUserWalletAndNotifications(uid) {
+      onValue(ref(db, `users/${uid}`), (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.val();
+        userProfileData = data;
+        if (data.status === "banned") {
+          alert("Your account has been suspended by Admin.");
+          handleLogout();
+          return;
+        }
+
+        const displayName = data.name || currentUser.displayName || currentUser.email.split("@")[0];
+        const avatar =
+          data.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`;
+        const bioText = data.bio && data.bio.trim() ? data.bio.trim() : "No bio added yet.";
+
+        document.getElementById("drawerName").textContent = displayName;
+        document.getElementById("drawerEmail").textContent = data.email || currentUser.email;
+        document.getElementById("drawerAvatar").src = avatar;
+        document.getElementById("profileName").textContent = displayName;
+        document.getElementById("profileBioDisplay").textContent = bioText;
+        document.getElementById("profileEmail").textContent = data.email || currentUser.email;
+        document.getElementById("profileAvatar").src = avatar;
+        if (!pendingDpDataUrl) {
+          document.getElementById("dpEditPreview").src = avatar;
+        }
+
+        if (document.activeElement !== document.getElementById("editNameInput")) {
+          document.getElementById("editNameInput").value = displayName;
+        }
+        if (document.activeElement !== document.getElementById("editBioInput")) {
+          document.getElementById("editBioInput").value = data.bio || "";
+        }
+
+        userCoins = Number(data.coins || 0);
+        document.getElementById("headerCoinBalance").textContent = userCoins.toLocaleString();
+        document.getElementById("drawerCoinBalance").textContent = userCoins.toLocaleString();
+        document.getElementById("purchaseBalanceText").textContent = `${userCoins.toLocaleString()} Coins`;
+        document.getElementById("profileCoins").textContent = `${userCoins.toLocaleString()} Coins`;
+        document.getElementById("giftModalBalance").textContent = userCoins.toLocaleString();
+      });
+
+      onValue(ref(db, `user_notifications/${uid}`), (snap) => {
+        if (!snap.exists()) return;
+        snap.forEach((child) => {
+          const notif = child.val();
+          if (!notif.read) {
+            showToast(`🎉 ${notif.message}`);
+            update(ref(db, `user_notifications/${uid}/${child.key}`), { read: true });
+          }
+        });
+      });
+    }
+
+    // PREVIEW PROFILE DP PHOTO OR URL
+    window.previewSelectedDp = async function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        pendingDpDataUrl = await compressImageToDataUrl(file, 360, 0.78);
+        document.getElementById("dpEditPreview").src = pendingDpDataUrl;
+        document.getElementById("dpUrlInput").value = "";
+      } catch (err) {
+        showToast("Could not load selected DP image.");
+      }
+    };
+
+    window.previewDpUrl = function (url) {
+      if (url && url.trim()) {
+        pendingDpDataUrl = null;
+        document.getElementById("dpEditPreview").src = url.trim();
+      }
+    };
+
+    // SAVE PROFILE DP, NAME & BIO
+    window.saveProfileDetails = async function (e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const btn = document.getElementById("saveProfileBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      try {
+        const newName = document.getElementById("editNameInput").value.trim();
+        const newBio = document.getElementById("editBioInput").value.trim();
+        const urlVal = document.getElementById("dpUrlInput").value.trim();
+        if (!newName) return;
+
+        const finalAvatar =
+          pendingDpDataUrl ||
+          urlVal ||
+          userProfileData.avatar ||
+          `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(newName)}`;
+
+        if (!finalAvatar.startsWith("data:image")) {
+          await updateProfile(currentUser, { displayName: newName, photoURL: finalAvatar });
+        } else {
+          await updateProfile(currentUser, { displayName: newName });
+        }
+
+        await update(ref(db, `users/${currentUser.uid}`), {
+          name: newName,
+          bio: newBio,
+          avatar: finalAvatar
+        });
+
+        if (myHostedRoomId) {
+          await update(ref(db, `live_rooms/${myHostedRoomId}`), {
+            hostName: newName,
+            hostAvatar: finalAvatar,
+            title: `${newName} Live`
+          });
+        }
+
+        pendingDpDataUrl = null;
+        document.getElementById("dpFileInput").value = "";
+        document.getElementById("dpUrlInput").value = "";
+        showToast("✅ Profile DP, name & bio updated!");
+      } catch (err) {
+        showToast("Profile Save Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save DP, Name & Bio";
+      }
+    };
+
+    window.updateUserPassword = async function (e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const newPass = document.getElementById("newPasswordInput").value;
+      try {
+        await updatePassword(currentUser, newPass);
+        document.getElementById("newPasswordInput").value = "";
+        showToast("✅ Password updated successfully!");
+      } catch (err) {
+        showToast("Password Update Error: " + err.message);
+      }
+    };
+
+    function listenToSystemSettings() {
+      onValue(ref(db, "settings"), (snap) => {
+        if (snap.exists()) {
+          systemSettings = { ...systemSettings, ...snap.val() };
+        }
+        document.getElementById("epAccountNumber").textContent = systemSettings.easypaisaNumber;
+        document.getElementById("epAccountName").textContent = systemSettings.easypaisaName;
+        const baseUsd = (systemSettings.pkrPerUnit / systemSettings.usdRate).toFixed(2);
+        document.getElementById("baseUsdRate").textContent = baseUsd;
+        renderCoinPackages();
+        recalculateCoinPrice(document.getElementById("customCoinsInput").value || 10000);
+      });
+    }
+
+    function renderCoinPackages() {
+      const tiers = [2500, 5000, 10000, 25000, 50000, 100000];
+      const grid = document.getElementById("coinPackagesGrid");
+      grid.innerHTML = "";
+
+      tiers.forEach((coins) => {
+        const pkr = Math.round((coins / systemSettings.coinsPerUnit) * systemSettings.pkrPerUnit);
+        const usd = (pkr / systemSettings.usdRate).toFixed(2);
+        const card = document.createElement("div");
+        card.className = "pkg-card" + (coins === 10000 ? " active" : "");
+        card.innerHTML = `
+          <div class="pkg-coins">🪙 ${coins.toLocaleString()} Coins</div>
+          <div class="pkg-pkr">${pkr.toLocaleString()} PKR</div>
+          <div class="pkg-usd">≈ $${usd} USD</div>
+        `;
+        card.onclick = () => {
+          document.querySelectorAll(".pkg-card").forEach((c) => c.classList.remove("active"));
+          card.classList.add("active");
+          document.getElementById("customCoinsInput").value = coins;
+          recalculateCoinPrice(coins);
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    window.recalculateCoinPrice = function (coinsVal) {
+      const coins = Math.max(100, Number(coinsVal) || 0);
+      const pkr = Math.round((coins / systemSettings.coinsPerUnit) * systemSettings.pkrPerUnit);
+      const usd = (pkr / systemSettings.usdRate).toFixed(2);
+      document.getElementById("calcPkrDisplay").textContent = pkr.toLocaleString();
+      document.getElementById("calcUsdDisplay").textContent = usd;
+      document.getElementById("orderPaidAmount").value = pkr;
+    };
+
+    window.copyEasyPaisa = function () {
+      navigator.clipboard.writeText(systemSettings.easypaisaNumber);
+      showToast(`EasyPaisa Number ${systemSettings.easypaisaNumber} copied!`);
+    };
+
+    window.submitCoinPurchase = async function (e) {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const btn = document.getElementById("submitOrderBtn");
+      btn.disabled = true;
+      btn.textContent = "Submitting Proof...";
+
+      try {
+        const coinsRequested = Number(document.getElementById("customCoinsInput").value);
+        const amountPkr = Number(document.getElementById("orderPaidAmount").value);
+        const amountUsd = (amountPkr / systemSettings.usdRate).toFixed(2);
+        const trxId = document.getElementById("orderTrxId").value.trim();
+        const urlInput = document.getElementById("orderScreenshotUrl").value.trim();
+        const fileInput = document.getElementById("orderScreenshotFile").files[0];
+
+        let screenshotData = urlInput;
+        if (fileInput) {
+          screenshotData = await compressImageToDataUrl(fileInput, 720, 0.72);
+        }
+        if (!screenshotData) {
+          showToast("Please upload a payment screenshot or enter screenshot link.");
+          btn.disabled = false;
+          btn.textContent = "Submit Payment Proof to Admin";
+          return;
+        }
+
+        const activeName = userProfileData.name || currentUser.displayName || currentUser.email.split("@")[0];
+        const orderRef = push(ref(db, "coin_orders"));
+        await set(orderRef, {
+          orderId: orderRef.key,
+          uid: currentUser.uid,
+          userName: activeName,
+          userEmail: currentUser.email,
+          coinsRequested,
+          amountPkr,
+          amountUsd,
+          paymentMethod: "EasyPaisa",
+          accountNumber: systemSettings.easypaisaNumber,
+          accountName: systemSettings.easypaisaName,
+          trxId,
+          screenshotUrl: screenshotData,
+          status: "pending",
+          createdAt: new Date().toISOString()
+        });
+
+        document.getElementById("orderTrxId").value = "";
+        document.getElementById("orderScreenshotUrl").value = "";
+        document.getElementById("orderScreenshotFile").value = "";
+        showToast("✅ Payment proof submitted! Admin will approve & add your coins shortly.");
+      } catch (err) {
+        showToast("Error submitting order: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit Payment Proof to Admin";
+      }
+    };
+
+    function compressImageToDataUrl(file, maxW = 720, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function listenToMyCoinOrders(uid) {
+      onValue(ref(db, "coin_orders"), (snap) => {
+        const list = document.getElementById("myOrdersList");
+        list.innerHTML = "";
+        if (!snap.exists()) {
+          list.innerHTML = `<div style="font-size:12px; color:var(--text-secondary);">No coin purchase requests yet.</div>`;
+          return;
+        }
+        const orders = [];
+        snap.forEach((child) => {
+          const val = child.val();
+          if (val.uid === uid) orders.push(val);
+        });
+        orders.reverse().forEach((o) => {
+          const badgeColor =
+            o.status === "approved" ? "#10b981" : o.status === "rejected" ? "#ef4444" : "#f59e0b";
+          const div = document.createElement("div");
+          div.className = "viewer-row";
+          div.innerHTML = `
+            <div>
+              <div style="font-size:13px; font-weight:800; color:var(--accent-gold);">🪙 ${Number(o.coinsRequested).toLocaleString()} Coins (${o.amountPkr} PKR / $${o.amountUsd})</div>
+              <div style="font-size:11px; color:var(--text-secondary);">TID: ${o.trxId} • ${new Date(o.createdAt).toLocaleString()}</div>
+            </div>
+            <span style="font-size:11px; font-weight:800; color:${badgeColor}; text-transform:uppercase;">${o.status}</span>
+          `;
+          list.appendChild(div);
+        });
+      });
+    }
+
+    function updateLiveControlsUI() {
+      const isLive = Boolean(myHostedRoomId);
+      const labelText = isLive ? "🟢 Live ON" : "🔴 Start Live";
+      document.getElementById("heroLiveBtn").textContent = labelText;
+      document.getElementById("sectionLiveBtn").textContent = labelText;
+      document.getElementById("drawerLiveLabel").textContent = isLive ? "🟢 Live ON (Open Stage)" : "🔴 Start Live";
+      document.getElementById("navStageLabel").textContent = isLive ? "Stage ON" : "Stage";
+      document.getElementById("navRoom").classList.toggle("live-active", isLive);
+    }
+
+    function listenToLiveRooms() {
+      onValue(ref(db, "live_rooms"), (snap) => {
+        const grid = document.getElementById("roomsGrid");
+        const empty = document.getElementById("emptyRoomsState");
+        grid.innerHTML = "";
+        let count = 0;
+        let foundHostedRoomId = null;
+
+        if (snap.exists()) {
+          snap.forEach((child) => {
+            const room = child.val();
+            if (!room || room.status !== "live") return;
+            count++;
+            if (currentUser && room.hostUid === currentUser.uid) {
+              foundHostedRoomId = child.key;
+            }
+            const viewersCount = room.viewers ? Object.keys(room.viewers).length : 1;
+            const card = document.createElement("div");
+            card.className = "room-card";
+            card.innerHTML = `
+              <div class="room-cover">
+                <span class="live-pill"><span class="live-dot"></span> Live</span>
+                <img src="${room.hostAvatar}" alt="Host" />
+              </div>
+              <div class="room-title">${escapeHtml(room.title)}</div>
+              <div class="room-meta">👤 ${viewersCount} • Host: ${escapeHtml(room.hostName)}</div>
+            `;
+            card.onclick = () => joinLiveRoom(child.key);
+            grid.appendChild(card);
+          });
+        }
+
+        myHostedRoomId = foundHostedRoomId;
+        updateLiveControlsUI();
+        document.getElementById("liveRoomCount").textContent = count;
+        empty.classList.toggle("hidden", count > 0);
+      });
+    }
+
+    window.toggleStartLive = async function () {
+      if (!currentUser) return;
+      if (myHostedRoomId) {
+        joinLiveRoom(myHostedRoomId);
+        return;
+      }
+
+      const hostName = userProfileData.name || currentUser.displayName || currentUser.email.split("@")[0];
+      const hostAvatar =
+        userProfileData.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(hostName)}`;
+      const roomRef = push(ref(db, "live_rooms"));
+
+      const seats = {
+        seat_1: { uid: currentUser.uid, name: hostName, avatar: hostAvatar, role: "host" }
+      };
+
+      const viewers = {
+        [currentUser.uid]: {
+          uid: currentUser.uid,
+          name: hostName,
+          avatar: hostAvatar,
+          joinedAt: Date.now()
+        }
+      };
+
+      await set(roomRef, {
+        roomId: roomRef.key,
+        title: `${hostName} Live`,
+        hostUid: currentUser.uid,
+        hostName,
+        hostAvatar,
+        seatCount: 4,
+        seats,
+        viewers,
+        status: "live",
+        createdAt: new Date().toISOString()
+      });
+
+      myHostedRoomId = roomRef.key;
+      updateLiveControlsUI();
+      showToast("🟢 Live is ON on Home & Stage!");
+      joinLiveRoom(roomRef.key);
+    };
+
+    window.joinLiveRoom = async function (roomId) {
+      if (!currentUser) return;
+      activeRoomId = roomId;
+      switchView("room");
+
+      const myName = userProfileData.name || currentUser.displayName || currentUser.email.split("@")[0];
+      const myAvatar =
+        userProfileData.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(myName)}`;
+
+      await set(ref(db, `live_rooms/${roomId}/viewers/${currentUser.uid}`), {
+        uid: currentUser.uid,
+        name: myName,
+        avatar: myAvatar,
+        joinedAt: Date.now()
+      });
+
+      startLiveVoice(roomId, myName);
+
+      if (typeof roomListenerUnsub === "function") {
+        roomListenerUnsub();
+      }
+
+      roomListenerUnsub = onValue(ref(db, `live_rooms/${roomId}`), (snap) => {
+        if (!snap.exists()) {
+          if (myHostedRoomId === roomId) myHostedRoomId = null;
+          updateLiveControlsUI();
+          showToast("Live room has ended.");
+          switchView("home");
+          activeRoomId = null;
+          return;
+        }
+        activeRoomData = snap.val();
+        renderLiveRoomUI(activeRoomData);
+      });
+    };
+
+    function renderLiveRoomUI(room) {
+      document.getElementById("activeRoomTitle").textContent = room.title;
+      document.getElementById("activeRoomHost").textContent = `Host: ${room.hostName}`;
+      document.getElementById("stageHostName").textContent = room.hostName;
+      document.getElementById("stageHostAvatar").src = room.hostAvatar;
+
+      const isHost = currentUser && room.hostUid === currentUser.uid;
+      document.getElementById("deleteRoomBtn").classList.toggle("hidden", !isHost);
+      document.getElementById("request1v1Btn").classList.toggle("hidden", isHost);
+
+      const seatsGrid = document.getElementById("micSeatsGrid");
+      seatsGrid.innerHTML = "";
+      const seats = room.seats || {};
+      const totalSeats = room.seatCount || 4;
+
+      for (let i = 1; i <= totalSeats; i++) {
+        const key = `seat_${i}`;
+        const occupant = seats[key];
+        const div = document.createElement("div");
+        div.className = "seat-item";
+        if (occupant) {
+          div.innerHTML = `
+            <div class="seat-circle occupied"><img src="${occupant.avatar}" alt="" /></div>
+            <div style="font-size:11px; font-weight:700; max-width:68px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(occupant.name)}</div>
+          `;
+          div.onclick = () => {
+            if (occupant.uid === currentUser.uid && !isHost) {
+              remove(ref(db, `live_rooms/${room.roomId}/seats/${key}`));
+              showToast("You left the mic seat.");
+            } else if (isHost && occupant.uid !== currentUser.uid) {
+              remove(ref(db, `live_rooms/${room.roomId}/seats/${key}`));
+              showToast(`Removed ${occupant.name} from mic.`);
+            }
+          };
+        } else {
+          div.innerHTML = `
+            <div class="seat-circle">+</div>
+            <div style="font-size:11px; color:var(--text-secondary);">Seat ${i}</div>
+          `;
+          div.onclick = () => takeMicSeat(key);
+        }
+        seatsGrid.appendChild(div);
+      }
+
+      const viewersList = document.getElementById("viewersList");
+      viewersList.innerHTML = "";
+      const viewers = room.viewers ? Object.values(room.viewers) : [];
+      document.getElementById("roomViewerCount").textContent = viewers.length;
+
+      viewers.forEach((v) => {
+        const isPendingChallenger = room.battleRequest && room.battleRequest.uid === v.uid;
+        const row = document.createElement("div");
+        row.className = "viewer-row";
+        row.innerHTML = `
+          <div style="display:flex; align-items:center; gap:9px;">
+            <img src="${v.avatar}" style="width:32px; height:32px; border-radius:50%; object-fit:cover;" />
+            <div>
+              <div style="font-size:13px; font-weight:700;">${escapeHtml(v.name)}</div>
+              <div style="font-size:10px; color:var(--text-secondary);">${v.uid === room.hostUid ? "Room Host" : "Watching Live"}</div>
+            </div>
+          </div>
+          ${
+            isHost && v.uid !== currentUser.uid
+              ? `<button onclick="start1v1BattleWith('${v.uid}', '${escapeHtml(v.name)}')" style="background:${isPendingChallenger ? "var(--accent-green)" : "var(--accent-red)"}; color:#fff; border:none; padding:6px 10px; border-radius:10px; font-size:11px; font-weight:800; cursor:pointer;">
+                  ${isPendingChallenger ? "Accept 1v1 Request" : "⚔️ 1v1 Battle"}
+                </button>`
+              : isPendingChallenger
+              ? `<span style="font-size:11px; color:var(--accent-gold); font-weight:800;">Requested 1v1...</span>`
+              : ""
+          }
+        `;
+        viewersList.appendChild(row);
+      });
+
+      const battleSec = document.getElementById("battleSection");
+      if (room.battle && room.battle.active) {
+        battleSec.classList.remove("hidden");
+        const hLikes = Number(room.battle.hostLikes || 0);
+        const cLikes = Number(room.battle.challengerLikes || 0);
+        const total = hLikes + cLikes;
+        const redPct = total === 0 ? 50 : Math.round((hLikes / total) * 100);
+
+        document.getElementById("pkHostName").textContent = room.battle.hostName;
+        document.getElementById("pkChallengerName").textContent = room.battle.challengerName;
+        document.getElementById("pkHostLikes").textContent = `${hLikes} ❤️`;
+        document.getElementById("pkChallengerLikes").textContent = `${cLikes} 💙`;
+        document.getElementById("pkBarRed").style.width = `${redPct}%`;
+
+        const remaining = Math.max(0, Math.ceil((room.battle.endsAt - Date.now()) / 1000));
+        document.getElementById("battleTimerText").textContent = `00:${String(remaining).padStart(2, "0")}`;
+        if (remaining === 0 && isHost) {
+          finish1v1Battle(room);
+        }
+      } else {
+        battleSec.classList.add("hidden");
+      }
+
+      const chatBox = document.getElementById("roomChatBox");
+      chatBox.innerHTML = "";
+      const chats = room.chats ? Object.values(room.chats).slice(-25) : [];
+      chats.forEach((c) => {
+        const line = document.createElement("div");
+        line.innerHTML = `<strong style="color:var(--accent-gold);">${escapeHtml(c.sender)}:</strong> <span>${escapeHtml(c.text)}</span>`;
+        chatBox.appendChild(line);
+      });
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      if (room.latestGift && room.latestGift.id !== lastShownGiftId) {
+        lastShownGiftId = room.latestGift.id;
+        triggerGiftOverlay(room.latestGift);
+      }
+    }
+
+    async function takeMicSeat(seatKey) {
+      if (!activeRoomId || !currentUser) return;
+      const myName = userProfileData.name || currentUser.displayName || currentUser.email.split("@")[0];
+      const myAvatar =
+        userProfileData.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(myName)}`;
+      await set(ref(db, `live_rooms/${activeRoomId}/seats/${seatKey}`), {
+        uid: currentUser.uid,
+        name: myName,
+        avatar: myAvatar
+      });
+      showToast("You joined the mic seat! Speak now.");
+    }
+
+    window.request1v1Battle = async function () {
+      if (!activeRoomId || !currentUser) return;
+      const myName = userProfileData.name || currentUser.displayName || currentUser.email.split("@")[0];
+      await set(ref(db, `live_rooms/${activeRoomId}/battleRequest`), {
+        uid: currentUser.uid,
+        name: myName
+      });
+      await push(ref(db, `live_rooms/${activeRoomId}/chats`), {
+        sender: "SYSTEM",
+        text: `⚔️ ${myName} requested a 1v1 Live Like Battle with the Host!`
+      });
+      showToast("1v1 Battle request sent to Host!");
+    };
+
+    window.start1v1BattleWith = async function (challengerUid, challengerName) {
+      if (!activeRoomId || !activeRoomData) return;
+      await update(ref(db, `live_rooms/${activeRoomId}`), {
+        battleRequest: null,
+        battle: {
+          active: true,
+          hostName: activeRoomData.hostName,
+          challengerUid,
+          challengerName,
+          hostLikes: 0,
+          challengerLikes: 0,
+          endsAt: Date.now() + 60000
+        }
+      });
+    };
+
+    window.sendBattleLike = async function (side) {
+      if (!activeRoomId) return;
+      const field = side === "host" ? "hostLikes" : "challengerLikes";
+      await runTransaction(ref(db, `live_rooms/${activeRoomId}/battle/${field}`), (val) => (val || 0) + 1);
+    };
+
+    async function finish1v1Battle(room) {
+      if (!room.battle || !room.battle.active) return;
+      const hLikes = Number(room.battle.hostLikes || 0);
+      const cLikes = Number(room.battle.challengerLikes || 0);
+      const winner =
+        hLikes > cLikes
+          ? `${room.battle.hostName} (${hLikes} Likes)`
+          : cLikes > hLikes
+          ? `${room.battle.challengerName} (${cLikes} Likes)`
+          : "Draw Match!";
+
+      await update(ref(db, `live_rooms/${room.roomId}/battle`), { active: false });
+      await push(ref(db, `live_rooms/${room.roomId}/chats`), {
+        sender: "🏆 PK RESULT",
+        text: `1v1 Battle Ended! Winner: ${winner}`
+      });
+    }
+
+    function renderGiftGrid() {
+      const grid = document.getElementById("giftGrid");
+      grid.innerHTML = "";
+      GIFTS.forEach((g) => {
+        const item = document.createElement("div");
+        item.className = "gift-item";
+        item.innerHTML = `
+          <div style="font-size:28px;">${g.emoji}</div>
+          <div style="font-size:11px; font-weight:800; margin-top:4px;">${g.name}</div>
+          <div style="font-size:10px; color:var(--accent-gold); font-weight:700;">🪙 ${g.cost}</div>
+        `;
+        item.onclick = () => sendLiveGift(g);
+        grid.appendChild(item);
+      });
+    }
+
+    window.openGiftModal = () => document.getElementById("giftModal").classList.add("open");
+    window.closeGiftModal = () => document.getElementById("giftModal").classList.remove("open");
+
+    async function sendLiveGift(gift) {
+      if (!currentUser || !activeRoomId) return;
+      if (userCoins < gift.cost) {
+        closeGiftModal();
+        showToast("Insufficient Coins! Please purchase coins from the 3-line menu.");
+        switchView("purchase");
+        return;
+      }
+
+      await runTransaction(ref(db, `users/${currentUser.uid}/coins`), (curr) =>
+        Math.max(0, (curr || 0) - gift.cost)
+      );
+
+      const senderName = userProfileData.name || currentUser.displayName || currentUser.email.split("@")[0];
+      const giftEvent = {
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        emoji: gift.emoji,
+        name: gift.name,
+        cost: gift.cost,
+        sender: senderName
+      };
+
+      await set(ref(db, `live_rooms/${activeRoomId}/latestGift`), giftEvent);
+      await push(ref(db, `live_rooms/${activeRoomId}/chats`), {
+        sender: "🎁 GIFT",
+        text: `${senderName} sent ${gift.emoji} ${gift.name} (${gift.cost} Coins)!`
+      });
+      closeGiftModal();
+    }
+
+    function triggerGiftOverlay(gift) {
+      const overlay = document.getElementById("giftStageOverlay");
+      document.getElementById("giftStageEmoji").textContent = gift.emoji;
+      document.getElementById("giftStageTitle").textContent = `${gift.name} (${gift.cost} Coins)`;
+      document.getElementById("giftStageSender").textContent = `Sent by ${gift.sender}`;
+      overlay.classList.add("show");
+      setTimeout(() => overlay.classList.remove("show"), 3200);
+    }
+
+    window.sendRoomChat = async function () {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text || !activeRoomId || !currentUser) return;
+      input.value = "";
+      await push(ref(db, `live_rooms/${activeRoomId}/chats`), {
+        sender: userProfileData.name || currentUser.displayName || currentUser.email.split("@")[0],
+        text
+      });
+    };
+
+    // LIVEKIT VOICE CONNECTION (WITH TOKEN ENDPOINT & AGORA FALLBACK)
+    async function startLiveVoice(channelName, participantName) {
+      const statusEl = document.getElementById("voiceStatusText");
+      try {
+        if (livekitRoom) {
+          await livekitRoom.disconnect();
+          livekitRoom = null;
+        }
+        if (window.LivekitClient && LIVEKIT_TOKEN_ENDPOINT) {
+          const res = await fetch(
+            `${LIVEKIT_TOKEN_ENDPOINT}?room=${encodeURIComponent(channelName)}&identity=${encodeURIComponent(currentUser.uid)}&name=${encodeURIComponent(participantName)}&apiKey=${encodeURIComponent(LIVEKIT_API_KEY)}`
+          );
+          const { token } = await res.json();
+          const room = new window.LivekitClient.Room();
+          room.on(window.LivekitClient.RoomEvent.TrackSubscribed, (track) => {
+            if (track.kind === window.LivekitClient.Track.Kind.Audio) {
+              const audioEl = track.attach();
+              document.body.appendChild(audioEl);
+            }
+          });
+          await room.connect(LIVEKIT_URL, token);
+          await room.localParticipant.setMicrophoneEnabled(!isMicMuted);
+          livekitRoom = room;
+          statusEl.textContent = "🎙️ LiveKit Voice Connected";
+          return;
+        }
+      } catch (lkErr) {
+        // Fallback to Agora RTC voice if LiveKit token endpoint is not configured
+      }
+
+      try {
+        if (agoraClient) await agoraClient.leave();
+        agoraClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+        agoraClient.on("user-published", async (user, mediaType) => {
+          await agoraClient.subscribe(user, mediaType);
+          if (mediaType === "audio") user.audioTrack.play();
+        });
+        await agoraClient.join(AGORA_FALLBACK_APP_ID, channelName, null, currentUser.uid);
+        localAudioTrack = await AgoraRTC.createMicrophoneAudioTrack();
+        await agoraClient.publish([localAudioTrack]);
+        statusEl.textContent = `🎙️ Live Mic Ready (${LIVEKIT_URL.replace("wss://", "")})`;
+      } catch (err) {
+        statusEl.textContent = "🎙️ Mic Ready (Allow Browser Mic Permission)";
+      }
+    }
+
+    window.toggleMicMute = async function () {
+      isMicMuted = !isMicMuted;
+      if (livekitRoom && livekitRoom.localParticipant) {
+        await livekitRoom.localParticipant.setMicrophoneEnabled(!isMicMuted);
+      }
+      if (localAudioTrack) {
+        await localAudioTrack.setEnabled(!isMicMuted);
+      }
+      const btn = document.getElementById("toggleMicBtn");
+      btn.textContent = isMicMuted ? "Mic OFF" : "Mic ON";
+      btn.style.background = isMicMuted ? "#ef4444" : "#10b981";
+      btn.style.color = isMicMuted ? "#fff" : "#000";
+    };
+
+    window.leaveCurrentRoom = async function () {
+      if (activeRoomId && currentUser) {
+        await remove(ref(db, `live_rooms/${activeRoomId}/viewers/${currentUser.uid}`));
+      }
+      if (livekitRoom) {
+        await livekitRoom.disconnect();
+        livekitRoom = null;
+      }
+      if (localAudioTrack) {
+        localAudioTrack.stop();
+        localAudioTrack.close();
+        localAudioTrack = null;
+      }
+      if (agoraClient) {
+        await agoraClient.leave();
+        agoraClient = null;
+      }
+      activeRoomId = null;
+      switchView("home");
+    };
+
+    window.endLiveRoom = async function () {
+      const targetId = activeRoomId || myHostedRoomId;
+      if (!targetId) return;
+      await remove(ref(db, `live_rooms/${targetId}`));
+      if (myHostedRoomId === targetId) myHostedRoomId = null;
+      updateLiveControlsUI();
+      await leaveCurrentRoom();
+      showToast("Live stream ended.");
+    };
+
+    window.openStageView = function () {
+      if (activeRoomId) {
+        switchView("room");
+      } else if (myHostedRoomId) {
+        joinLiveRoom(myHostedRoomId);
+      } else {
+        toggleStartLive();
+      }
+    };
+
+    window.toggleDrawer = function (open) {
+      document.getElementById("sideDrawer").classList.toggle("open", open);
+      document.getElementById("drawerBackdrop").classList.toggle("open", open);
+    };
+
+    window.switchView = function (view) {
+      ["viewHome", "viewPurchase", "viewRoom", "viewProfile"].forEach((id) =>
+        document.getElementById(id).classList.add("hidden")
+      );
+      ["navHome", "navPurchase", "navRoom", "navProfile"].forEach((id) =>
+        document.getElementById(id).classList.remove("active")
+      );
+
+      if (view === "home") {
+        document.getElementById("viewHome").classList.remove("hidden");
+        document.getElementById("navHome").classList.add("active");
+      } else if (view === "purchase") {
+        document.getElementById("viewPurchase").classList.remove("hidden");
+        document.getElementById("navPurchase").classList.add("active");
+      } else if (view === "room") {
+        document.getElementById("viewRoom").classList.remove("hidden");
+        document.getElementById("navRoom").classList.add("active");
+      } else if (view === "profile") {
+        document.getElementById("viewProfile").classList.remove("hidden");
+        document.getElementById("navProfile").classList.add("active");
+      }
+    };
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>
